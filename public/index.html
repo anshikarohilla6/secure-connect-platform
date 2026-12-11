@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SecureConnect — Encrypted Notes & Real-Time Communication</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- =========================================================
+       AUTHENTICATION VIEW
+       ========================================================= -->
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-hero">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">SecureConnect</div>
+          <div class="brand-tag">Zero-Trust Workspace &amp; Messaging</div>
+        </div>
+      </div>
+
+      <div class="auth-hero-body">
+        <div class="pill-eyebrow">
+          <span class="pulse-dot"></span>
+          JWT + RBAC + Socket.IO Real-Time Engine
+        </div>
+        <h1>Secure team collaboration, <span class="gradient-text">built for speed &amp; control.</span></h1>
+        <p>
+          Manage protected notes with strict ownership policies, collaborate in authenticated Socket.IO channels, and audit live system events with role-based access control.
+        </p>
+
+        <div class="feature-grid">
+          <div class="feature-tile">
+            <strong>bcrypt + JWT Auth</strong>
+            <span>Salted password hashing with signed Bearer tokens.</span>
+          </div>
+          <div class="feature-tile">
+            <strong>Role-Based Guards</strong>
+            <span>Granular user, moderator &amp; admin enforcement.</span>
+          </div>
+          <div class="feature-tile">
+            <strong>Secure Notes Vault</strong>
+            <span>Full CRUD, tag filtering, search &amp; pin support.</span>
+          </div>
+          <div class="feature-tile">
+            <strong>Live Event Stream</strong>
+            <span>Socket.IO chat paired with Node EventEmitter logs.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="muted" style="font-size: 12.5px;">
+        Lab 4 Platform &middot; Powered by Node.js, Express, MongoDB &amp; Socket.IO
+      </div>
+    </div>
+
+    <div class="auth-panel">
+      <div class="auth-card">
+        <div class="segmented-tabs" role="tablist">
+          <button type="button" id="tabLoginBtn" class="segmented-tab active" role="tab" aria-selected="true">Sign In</button>
+          <button type="button" id="tabSignupBtn" class="segmented-tab" role="tab" aria-selected="false">Create Account</button>
+        </div>
+
+        <h2 id="authHeading">Welcome back</h2>
+        <p id="authSubheading" class="auth-subtitle">Sign in with your workspace credentials to continue.</p>
+
+        <form id="authForm" novalidate>
+          <div id="signupNameGroup" class="field hidden">
+            <label for="authName">Full Name</label>
+            <input id="authName" class="input" type="text" placeholder="e.g. Alice Johnson" autocomplete="name" />
+            <div id="errName" class="field-error"></div>
+          </div>
+
+          <div class="field">
+            <label for="authEmail">Work Email</label>
+            <input id="authEmail" class="input" type="email" placeholder="name@company.com" autocomplete="email" />
+            <div id="errEmail" class="field-error"></div>
+          </div>
+
+          <div class="field">
+            <label for="authPassword">
+              <span>Password</span>
+              <span id="passwordStrengthLabel" class="muted" style="font-size: 11px;"></span>
+            </label>
+            <div class="input-wrap">
+              <input id="authPassword" class="input has-toggle" type="password" placeholder="Minimum 6 characters" autocomplete="current-password" />
+              <button type="button" id="togglePasswordBtn" class="password-toggle" aria-label="Show password">
+                <svg id="eyeIconOpen" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <svg id="eyeIconClosed" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                  <line x1="1" y1="1" x2="23" y2="23"/>
+                </svg>
+              </button>
+            </div>
+            <div id="strengthMeter" class="strength-meter hidden">
+              <div class="strength-bar"></div>
+              <div class="strength-bar"></div>
+              <div class="strength-bar"></div>
+              <div class="strength-bar"></div>
+            </div>
+            <div id="errPassword" class="field-error"></div>
+          </div>
+
+          <!-- Optional RBAC registration key for lab testing -->
+          <div id="signupRoleWrap" class="hidden">
+            <button type="button" id="toggleRoleOptionsBtn" class="disclosure-btn">
+              <span>+ Register with elevated role key (optional)</span>
+            </button>
+            <div id="roleOptionsBox" class="hidden" style="padding: 12px; border-radius: 10px; background: var(--bg-input); border: 1px solid var(--border-subtle); margin-bottom: 14px;">
+              <div class="field">
+                <label for="authRole">Requested Role</label>
+                <select id="authRole" class="select">
+                  <option value="user">user (Standard)</option>
+                  <option value="moderator">moderator</option>
+                  <option value="admin">admin</option>
+                </select>
+              </div>
+              <div class="field" style="margin-bottom: 0;">
+                <label for="authAdminSecret">Admin Registration Secret</label>
+                <input id="authAdminSecret" class="input" type="password" placeholder="Required for moderator / admin" />
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" id="authSubmitBtn" class="btn btn-primary" style="width: 100%; padding: 11px 16px;">
+            <span id="authSubmitText">Sign In to Workspace</span>
+            <span id="authSpinner" class="spinner hidden"></span>
+          </button>
+        </form>
+
+        <div class="demo-box">
+          <div class="demo-box-title">Quick Fill Seeded Accounts</div>
+          <div class="demo-pills">
+            <button type="button" class="demo-pill" data-demo-email="admin@secureconnect.local" data-demo-pass="AdminPassword123!">Admin</button>
+            <button type="button" class="demo-pill" data-demo-email="moderator@secureconnect.local" data-demo-pass="ModPassword123!">Moderator</button>
+            <button type="button" class="demo-pill" data-demo-email="user@secureconnect.local" data-demo-pass="UserPassword123!">Standard User</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       AUTHENTICATED DASHBOARD SHELL
+       ========================================================= -->
+  <div id="appShell" class="app-shell hidden">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-header">
+        <div class="brand-lockup">
+          <div class="brand-mark" style="width:34px;height:34px;border-radius:9px;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-name" style="font-size:15px;">SecureConnect</div>
+            <div class="brand-tag" style="font-size:10.5px;">v2.0 Platform</div>
+          </div>
+        </div>
+        <button type="button" id="closeSidebarBtn" class="btn btn-ghost btn-icon mobile-menu-btn" aria-label="Close navigation">✕</button>
+      </div>
+
+      <div class="nav-section-label">Workspace</div>
+      <nav class="nav-list">
+        <button type="button" class="nav-item active" data-view="overview">
+          <span class="nav-item-left">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="9" rx="1"/>
+              <rect x="14" y="3" width="7" height="5" rx="1"/>
+              <rect x="14" y="12" width="7" height="9" rx="1"/>
+              <rect x="3" y="16" width="7" height="5" rx="1"/>
+            </svg>
+            Overview
+          </span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="notes">
+          <span class="nav-item-left">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/>
+              <line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+            Secure Notes
+          </span>
+          <span id="navNotesCount" class="nav-count">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="chat">
+          <span class="nav-item-left">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            Real-Time Chat
+          </span>
+          <span id="navChatUnread" class="nav-count hidden">0</span>
+        </button>
+
+        <button type="button" id="navAdminBtn" class="nav-item hidden" data-view="admin">
+          <span class="nav-item-left">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            RBAC &amp; Audit
+          </span>
+          <span id="navEventsCount" class="nav-count">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-mini-card">
+          <div id="sidebarAvatar" class="avatar">U</div>
+          <div class="user-mini-meta">
+            <div id="sidebarUserName" class="user-mini-name">User</div>
+            <div id="sidebarUserEmail" class="user-mini-email">user@example.com</div>
+          </div>
+          <span id="sidebarRoleBadge" class="badge badge-role-user">user</span>
+        </div>
+        <button type="button" id="logoutBtn" class="btn btn-secondary btn-sm" style="width: 100%;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          Sign Out
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="openSidebarBtn" class="btn btn-secondary btn-icon mobile-menu-btn" aria-label="Open menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="12" x2="21" y2="12"/>
+              <line x1="3" y1="6" x2="21" y2="6"/>
+              <line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+          </button>
+          <div>
+            <h1 id="topbarTitle" class="page-title">Overview</h1>
+            <div id="topbarSubtitle" class="page-subtitle">Workspace health, quick stats &amp; recent activity</div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div id="connectionIndicator" class="conn-pill" title="Real-time WebSocket & Network status">
+            <span id="connectionDot" class="pulse-dot connecting"></span>
+            <span id="connectionText" class="conn-label-text">Connecting...</span>
+          </div>
+          <div class="conn-pill" style="gap: 8px;">
+            <span id="topbarUserName" style="font-weight: 600; color: var(--text-primary);">User</span>
+            <span id="topbarRoleBadge" class="badge badge-role-user">user</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <!-- ==================== OVERVIEW VIEW ==================== -->
+        <section id="viewOverview" class="view-section">
+          <div class="hero-banner">
+            <div>
+              <h2 id="welcomeHeading">Welcome back</h2>
+              <p id="welcomeSubtext">Your JWT session is active. Manage your encrypted-transport notes and real-time rooms.</p>
+            </div>
+            <div class="hero-actions">
+              <button type="button" id="quickNewNoteBtn" class="btn btn-primary">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+                New Secure Note
+              </button>
+              <button type="button" id="quickOpenChatBtn" class="btn btn-secondary">Open Live Chat</button>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+                </svg>
+              </div>
+              <div class="stat-label">Total Notes</div>
+              <div id="statTotalNotes" class="stat-value">0</div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon" style="background: rgba(245,158,11,0.12); color: #fcd34d;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                </svg>
+              </div>
+              <div class="stat-label">Pinned Notes</div>
+              <div id="statPinnedNotes" class="stat-value">0</div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon" style="background: rgba(16,185,129,0.12); color: #34d399;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+              </div>
+              <div class="stat-label">Active in Room</div>
+              <div id="statRoomOnline" class="stat-value">0</div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon" style="background: rgba(139,92,246,0.14); color: #c4b5fd;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+              </div>
+              <div class="stat-label">Access Role</div>
+              <div id="statRoleValue" class="stat-value" style="font-size: 20px; text-transform: capitalize; margin-top: 6px;">User</div>
+            </div>
+          </div>
+
+          <div class="overview-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Recent Secure Notes</h3>
+                <button type="button" class="btn btn-ghost btn-sm" data-goto="notes">View all →</button>
+              </div>
+              <div id="overviewNotesPreview"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Platform &amp; Security Telemetry</h3>
+                <button type="button" id="refreshHealthBtn" class="btn btn-secondary btn-sm">Check Health</button>
+              </div>
+              <div id="telemetryBox" style="display: flex; flex-direction: column; gap: 10px;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== NOTES VIEW ==================== -->
+        <section id="viewNotes" class="view-section hidden">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <div class="search-box">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input id="noteSearchInput" class="input" type="search" placeholder="Search notes by title or content..." />
+              </div>
+
+              <button type="button" id="pinnedFilterBtn" class="btn btn-secondary btn-sm">
+                ★ Pinned Only
+              </button>
+
+              <button type="button" id="adminScopeBtn" class="btn btn-secondary btn-sm hidden">
+                Scope: My Notes
+              </button>
+            </div>
+
+            <div style="display: flex; gap: 8px;">
+              <button type="button" id="refreshNotesBtn" class="btn btn-secondary btn-sm">Refresh</button>
+              <button type="button" id="newNoteBtn" class="btn btn-primary btn-sm">+ New Note</button>
+            </div>
+          </div>
+
+          <div id="noteTagFilters" class="tag-filter-row"></div>
+          <div id="notesContainer"></div>
+        </section>
+
+        <!-- ==================== REAL-TIME CHAT VIEW ==================== -->
+        <section id="viewChat" class="view-section hidden">
+          <div class="chat-layout">
+            <!-- Rooms Panel -->
+            <div class="chat-panel chat-rooms-panel">
+              <div class="chat-panel-header">
+                <strong style="font-size: 13.5px;">Channels</strong>
+                <span class="badge badge-role-moderator" style="font-size: 10.5px;">Socket.IO</span>
+              </div>
+              <div class="chat-panel-body">
+                <div id="roomsList"></div>
+                <form id="customRoomForm" style="margin-top: 12px; display: flex; gap: 6px;">
+                  <input id="customRoomInput" class="input" style="padding: 7px 10px; font-size: 12.5px;" placeholder="Custom room..." />
+                  <button type="submit" class="btn btn-secondary btn-sm">Join</button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Messages Stream -->
+            <div class="chat-panel chat-main-panel">
+              <div class="chat-panel-header">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span style="color: var(--cyan-light); font-weight: 700;">#</span>
+                  <strong id="activeRoomTitle">general</strong>
+                  <span id="roomMessagesCount" class="nav-count">0</span>
+                </div>
+                <button type="button" id="reloadChatBtn" class="btn btn-ghost btn-sm">Sync History</button>
+              </div>
+
+              <div id="chatMessagesList" class="chat-messages-scroll"></div>
+              <div id="typingIndicator" class="typing-bar"></div>
+
+              <form id="chatForm" class="chat-composer">
+                <input id="chatMessageInput" class="input" type="text" placeholder="Message #general — press Enter to send..." autocomplete="off" />
+                <button type="submit" id="sendChatBtn" class="btn btn-primary">
+                  Send
+                </button>
+              </form>
+            </div>
+
+            <!-- Connected Users -->
+            <div class="chat-panel chat-members-panel">
+              <div class="chat-panel-header">
+                <strong style="font-size: 13.5px;">Online in Room</strong>
+                <span id="roomMembersBadge" class="nav-count">0</span>
+              </div>
+              <div id="roomMembersList" class="chat-panel-body"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== ADMIN & AUDIT VIEW ==================== -->
+        <section id="viewAdmin" class="view-section hidden">
+          <div class="admin-grid">
+            <div id="adminUsersCard" class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">RBAC User Directory</h3>
+                  <div class="muted" style="font-size: 12px;">Manage workspace roles (Admin only)</div>
+                </div>
+                <button type="button" id="refreshUsersBtn" class="btn btn-secondary btn-sm">Refresh</button>
+              </div>
+              <div id="adminUsersContainer"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Live EventEmitter Stream</h3>
+                  <div class="muted" style="font-size: 12px;">Real-time server domain events</div>
+                </div>
+                <button type="button" id="refreshEventsBtn" class="btn btn-secondary btn-sm">Refresh</button>
+              </div>
+              <div id="adminEventsContainer" class="event-feed"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       CREATE / EDIT NOTE MODAL
+       ========================================================= -->
+  <div id="noteModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="noteModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="noteModalTitle">New Secure Note</h3>
+        <button type="button" id="closeNoteModalBtn" class="btn btn-ghost btn-icon" aria-label="Close modal">✕</button>
+      </div>
+      <form id="noteForm" novalidate>
+        <input type="hidden" id="noteEditId" />
+        <div class="field">
+          <label for="noteTitleInput">Title</label>
+          <input id="noteTitleInput" class="input" type="text" maxlength="150" placeholder="e.g. Incident Response Checklist" />
+          <div id="errNoteTitle" class="field-error"></div>
+        </div>
+        <div class="field">
+          <label for="noteContentInput">Content</label>
+          <textarea id="noteContentInput" class="textarea" rows="5" placeholder="Write secure note details..."></textarea>
+          <div id="errNoteContent" class="field-error"></div>
+        </div>
+        <div class="field">
+          <label for="noteTagsInput">Tags (comma separated)</label>
+          <input id="noteTagsInput" class="input" type="text" placeholder="security, lab4, architecture" />
+        </div>
+        <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; color: var(--text-secondary);">
+          <input id="notePinnedInput" type="checkbox" style="accent-color: var(--cyan); width: 15px; height: 15px;" />
+          Pin this note to the top
+        </label>
+        <div class="modal-footer">
+          <button type="button" id="cancelNoteModalBtn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" id="saveNoteBtn" class="btn btn-primary">
+            <span id="saveNoteText">Save Note</span>
+            <span id="saveNoteSpinner" class="spinner hidden"></span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       CONFIRMATION MODAL (DELETE NOTE / USER)
+       ========================================================= -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="confirmTitle">Confirm Deletion</h3>
+        <button type="button" id="closeConfirmBtn" class="btn btn-ghost btn-icon" aria-label="Close confirmation">✕</button>
+      </div>
+      <p id="confirmMessage" class="muted" style="margin: 0;">Are you sure you want to delete this item? This action cannot be undone.</p>
+      <div class="modal-footer">
+        <button type="button" id="cancelConfirmBtn" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="acceptConfirmBtn" class="btn btn-danger">
+          <span id="confirmBtnText">Delete</span>
+          <span id="confirmSpinner" class="spinner hidden"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
